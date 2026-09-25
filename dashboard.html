@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Matchmaker Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #14213D; --muted: #5F6B80; --line: #E3E8F0; --surface: #F4F6FA; --bg: #F3F5F9;
+    --blue: #005EB8; --blue-deep: #004C95; --blue-soft: #EAF2FB; --yellow: #FFD400;
+    --good: #1E8E5A; --bad: #C8372D;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; color: var(--ink); background: var(--bg); font-size: 14px; line-height: 1.5; }
+  button, input, select { font-family: inherit; }
+
+  /* Top bar */
+  .top { background: var(--blue); color: #fff; }
+  .top-in { max-width: 1240px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; gap: 14px; }
+  .logo { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); padding: 7px; display: flex; }
+  .logo img { width: 100%; height: 100%; object-fit: contain; }
+  .brand { flex: 1; }
+  .brand b { display: block; font-size: 16px; font-weight: 800; }
+  .brand span { font-size: 12.5px; color: rgba(255,255,255,.72); }
+  .range { display: flex; gap: 4px; background: rgba(255,255,255,.12); padding: 4px; border-radius: 10px; }
+  .range button { border: none; background: transparent; color: #fff; font-weight: 700; font-size: 12.5px; padding: 7px 12px; border-radius: 7px; cursor: pointer; }
+  .range button.on { background: #fff; color: var(--blue); }
+  .range button:not(.on):hover { background: var(--blue-deep); }
+  .icon-btn { border: 1px solid rgba(255,255,255,.22); background: transparent; color: #fff; font-weight: 700; font-size: 12.5px; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+  .icon-btn:hover { background: var(--blue-deep); border-color: var(--blue-deep); }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+  h2 { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .sub { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .grid { display: grid; gap: 16px; }
+  .g-kpi { grid-template-columns: repeat(6, 1fr); margin-bottom: 16px; }
+  .g-2 { grid-template-columns: 1fr 1fr; margin-bottom: 16px; }
+  .g-3 { grid-template-columns: 2fr 1fr; margin-bottom: 16px; }
+
+  .kpi .label { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .kpi .val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-top: 6px; line-height: 1.1; }
+  .kpi .note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .kpi.alert .val { color: var(--bad); }
+
+  /* Funnel */
+  .funnel-row { display: grid; grid-template-columns: 150px 1fr 90px; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .funnel-row .name { font-size: 13px; font-weight: 700; }
+  .bar { height: 28px; background: var(--surface); border-radius: 7px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--blue); border-radius: 7px; min-width: 2px; }
+  .funnel-row .num { font-size: 13px; font-weight: 700; text-align: right; }
+  .funnel-row .num small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+  /* Daily chart */
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-top: 10px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  .stack { width: 100%; max-width: 34px; display: flex; flex-direction: column-reverse; height: 150px; justify-content: flex-start; }
+  .stack .c { background: var(--blue); border-radius: 4px 4px 0 0; }
+  .stack .k { background: var(--yellow); }
+  .col span { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* Lists */
+  .list { list-style: none; }
+  .list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .list li:last-child { border-bottom: none; }
+  .list li .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list li .n { font-weight: 800; color: var(--blue); flex-shrink: 0; }
+  .empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--blue-soft); }
+  .pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface); color: var(--muted); margin-right: 4px; }
+  .pill.ok { background: #E6F4EC; color: var(--good); }
+  .pill.cart { background: #FFF6CC; color: #7A5B00; }
+  .pill.bad { background: #FBEAE8; color: var(--bad); }
+
+  /* Drawer */
+  .drawer-bg { position: fixed; inset: 0; background: rgba(20,33,61,.35); display: none; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100%); background: #fff; display: none; flex-direction: column; box-shadow: -12px 0 40px rgba(20,33,61,.15); }
+  .open .drawer-bg { display: block; } .open .drawer { display: flex; }
+  .drawer-head { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .drawer-head b { flex: 1; font-size: 14px; }
+  .drawer-head button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 700; }
+  .drawer-head button:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .convo { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; background: #fff; }
+  .m { max-width: 85%; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; }
+  .m.u { align-self: flex-end; background: var(--blue); color: #fff; font-weight: 600; border-top-right-radius: 6px; }
+  .m.a { align-self: flex-start; background: var(--surface); border-top-left-radius: 6px; }
+  .ev { align-self: flex-start; font-size: 12px; color: var(--muted); }
+  .ev b { color: var(--ink); }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .opts span { font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; background: #fff; }
+  .time { font-size: 10.5px; color: #8A94A8; margin-top: 4px; }
+
+  .loading { color: var(--muted); padding: 40px 0; text-align: center; }
+
+  @media (max-width: 1000px) { .g-kpi { grid-template-columns: repeat(3, 1fr); } .g-2, .g-3 { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .g-kpi { grid-template-columns: repeat(2, 1fr); } .top-in { flex-wrap: wrap; } .funnel-row { grid-template-columns: 110px 1fr 70px; } }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="top">
+    <div class="top-in">
+      <div class="logo"><img src="https://cdn.shopify.com/s/files/1/0605/6568/4403/files/AT_Fav_Icon_b2332e77-bea2-4dd6-9bd3-f0789f3e5515.png?v=1727167770" alt="" /></div>
+      <div class="brand"><b>Matchmaker Dashboard</b><span id="updated">Loading...</span></div>
+      <div class="range" id="range">
+        <button type="button" data-d="1">Today</button>
+        <button type="button" data-d="7">7 days</button>
+        <button type="button" data-d="30" class="on">30 days</button>
+        <button type="button" data-d="90">90 days</button>
+      </div>
+      <button class="icon-btn" id="refresh" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <main id="main"><div class="loading">Loading data...</div></main>
+</div>
+
+<div id="drawer-root">
+  <div class="drawer-bg" id="drawer-bg"></div>
+  <aside class="drawer" aria-label="Conversation">
+    <div class="drawer-head"><b id="drawer-title">Conversation</b><button type="button" id="drawer-close">Close</button></div>
+    <div class="convo" id="convo"></div>
+  </aside>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://jmlobrbpubgvbsoioanw.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptbG9icmJwdWJndmJzb2lvYW53Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2ODQ3MDMsImV4cCI6MjA5OTI2MDcwM30.oQUNrZA_EvYlx9rN80k45oin1xfKm1HO6iwtAELU1Fc';
+let days = 30;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+
+async function rpc(fn, body) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const msg = data && data.message ? data.message : 'HTTP ' + res.status;
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function load() {
+  $('main').innerHTML = '<div class="loading">Loading data...</div>';
+  try {
+    const d = await rpc('mm_dashboard', { p_key: null, p_days: days });
+    render(d);
+    $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    $('main').innerHTML = '<div class="card"><h2>Could not load data</h2><p class="sub">' + esc(e.message) + '</p></div>';
+  }
+}
+
+function listHtml(items, textKey) {
+  if (!items || !items.length) return '<div class="empty">No data yet for this period.</div>';
+  return '<ul class="list">' + items.map(i => '<li><span class="t" title="' + esc(i[textKey]) + '">' + esc(i[textKey]) + '</span><span class="n">' + esc(i.n) + '</span></li>').join('') + '</ul>';
+}
+
+function render(d) {
+  const o = d.overview || {};
+  const chats = o.chats || 0;
+  const funnel = [
+    ['Widget opened', o.views || 0, null, ''],
+    ['Started a chat', chats, o.views, 'of opened'],
+    ['Saw products', o.saw_products || 0, chats, 'of chats'],
+    ['Clicked a product', o.clicked || 0, chats, 'of chats'],
+    ['Added to cart', o.carted || 0, chats, 'of chats']
+  ];
+  const fmax = Math.max(1, ...funnel.map(f => f[1]));
+
+  const daily = d.daily || [];
+  const dmax = Math.max(1, ...daily.map(x => x.chats));
+  const chartHtml = daily.length ? daily.map(x => {
+    const ch = Math.round((x.chats / dmax) * 150), ca = Math.round((x.carts / dmax) * 150);
+    return '<div class="col" title="' + esc(x.day_label) + ': ' + x.chats + ' chats, ' + x.carts + ' cart adds">' +
+      '<div class="stack"><div class="c" style="height:' + Math.max(ch - ca, 0) + 'px"></div><div class="c k" style="height:' + ca + 'px"></div></div>' +
+      '<span>' + esc(x.day_label.slice(5)) + '</span></div>';
+  }).join('') : '<div class="empty">No chats in this period.</div>';
+
+  const sessions = d.sessions || [];
+  const sessRows = sessions.length ? sessions.map(s =>
+    '<tr class="click" data-s="' + esc(s.session_id) + '">' +
+      '<td>' + esc(s.started_label) + '</td>' +
+      '<td>' + esc(s.first_msg || '(no message)') + '</td>' +
+      '<td>' + esc(s.msgs) + '</td>' +
+      '<td>' + (s.carted ? '<span class="pill cart">Added to cart</span>' : s.clicked ? '<span class="pill ok">Clicked</span>' : s.saw ? '<span class="pill ok">Saw products</span>' : '<span class="pill">Chatted</span>') +
+        (s.dead ? '<span class="pill bad">Dead end</span>' : '') + '</td>' +
+    '</tr>').join('') : '<tr><td colspan="4" class="empty">No conversations in this period.</td></tr>';
+
+  const dead = d.dead_ends || [];
+  const deadRows = dead.length ? dead.map(x =>
+    '<tr class="click" data-s="' + esc(x.session_id) + '"><td>' + esc(x.happened) + '</td><td>' + esc(x.msg || '') + '</td></tr>').join('')
+    : '<tr><td colspan="2" class="empty">No dead ends. Every chat found something.</td></tr>';
+
+  $('main').innerHTML =
+    '<div class="grid g-kpi">' +
+      kpi('Chats', chats, (o.messages || 0) + ' messages') +
+      kpi('Reached products', pct(o.saw_products, chats) + '%', (o.saw_products || 0) + ' chats') +
+      kpi('Clicked a product', pct(o.clicked, chats) + '%', (o.clicked || 0) + ' chats') +
+      kpi('Added to cart', pct(o.carted, chats) + '%', (o.carted || 0) + ' chats') +
+      kpi('Dead ends', o.dead_ends || 0, pct(o.dead_ends, chats) + '% of chats', (o.dead_ends || 0) > 0) +
+      kpi('Off-topic / complaints', (o.off_topic || 0) + ' / ' + (o.complaints || 0), 'replies / redirects') +
+    '</div>' +
+
+    '<div class="grid g-3">' +
+      '<div class="card"><h2>Chats per day</h2><p class="sub">Blue is chats, yellow is chats that added to cart.</p>' +
+        '<div class="chart">' + chartHtml + '</div>' +
+        '<div class="legend"><span><i style="background:var(--blue)"></i>Chats</span><span><i style="background:var(--yellow)"></i>Added to cart</span></div></div>' +
+      '<div class="card"><h2>Funnel</h2><p class="sub">How far customers get.</p>' +
+        funnel.map(f => '<div class="funnel-row"><div class="name">' + f[0] + '</div><div class="bar"><i style="width:' + (f[1] / fmax * 100) + '%"></i></div>' +
+          '<div class="num">' + f[1] + (f[2] ? '<small>' + pct(f[1], f[2]) + '% ' + f[3] + '</small>' : '') + '</div></div>').join('') +
+      '</div>' +
+    '</div>' +
+
+    '<div class="grid g-2">' +
+      '<div class="card"><h2>What customers ask for</h2><p class="sub">First message of each chat.</p>' + listHtml(d.top_requests, 'msg') + '</div>' +
+      '<div class="card"><h2>Budgets</h2><p class="sub">Price ranges customers gave.</p>' + listHtml(d.budgets, 'budget') + '</div>' +
+    '</div>' +
+
+    '<div class="grid g-2">' +
+      '<div class="card"><h2>Most recommended</h2><p class="sub">Products Matchmaker shows most.</p>' + listHtml(d.top_shown, 'title') + '</div>' +
+      '<div class="card"><h2>Most added to cart</h2><p class="sub">Products customers actually want.</p>' + listHtml(d.top_carted, 'title') + '</div>' +
+    '</div>' +
+
+    '<div class="card" style="margin-bottom:16px"><h2>Dead ends</h2><p class="sub">Matchmaker found nothing and sent the customer to WhatsApp. These show missing products, bad tags or gaps in the keyword map. Click to read the chat.</p>' +
+      '<div class="table-wrap"><table><thead><tr><th>When</th><th>Customer asked</th></tr></thead><tbody>' + deadRows + '</tbody></table></div></div>' +
+
+    '<div class="card"><h2>Conversations</h2><p class="sub">Latest 100. Click a row to read the full chat.</p>' +
+      '<div class="table-wrap"><table><thead><tr><th>Started</th><th>First message</th><th>Messages</th><th>Outcome</th></tr></thead><tbody>' + sessRows + '</tbody></table></div></div>';
+
+  document.querySelectorAll('tr.click').forEach(tr => tr.addEventListener('click', () => openSession(tr.dataset.s)));
+}
+
+function kpi(label, val, note, alert) {
+  return '<div class="card kpi' + (alert ? ' alert' : '') + '"><div class="label">' + esc(label) + '</div><div class="val">' + esc(val) + '</div><div class="note">' + esc(note) + '</div></div>';
+}
+
+async function openSession(id) {
+  document.body.classList.add('open');
+  $('drawer-title').textContent = 'Conversation';
+  $('convo').innerHTML = '<div class="loading">Loading...</div>';
+  try {
+    const evs = await rpc('mm_dashboard_session', { p_key: null, p_session: id });
+    $('convo').innerHTML = renderConvo(evs || []);
+  } catch (e) {
+    $('convo').innerHTML = '<div class="empty">Could not load: ' + esc(e.message) + '</div>';
+  }
+}
+
+function renderConvo(evs) {
+  if (!evs.length) return '<div class="empty">No events for this session.</div>';
+  const out = [];
+  let shown = [];
+  const flushShown = () => {
+    if (shown.length) { out.push('<div class="ev">Showed <b>' + shown.length + '</b> products: ' + esc(shown.slice(0, 6).join(', ')) + (shown.length > 6 ? ', ...' : '') + '</div>'); shown = []; }
+  };
+  evs.forEach(e => {
+    const p = e.payload || {};
+    const t = '<div class="time">' + esc(e.happened) + '</div>';
+    if (e.type === 'recommendation_shown') { if (e.product) shown.push(e.product); return; }
+    flushShown();
+    switch (e.type) {
+      case 'user_message': out.push('<div class="m u">' + esc(p.text) + t + '</div>'); break;
+      case 'ai_question':
+        out.push('<div class="m a">' + esc(p.text) + (p.options && p.options.length ? '<div class="opts">' + p.options.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + t + '</div>'); break;
+      case 'ai_reply': out.push('<div class="m a">' + esc(p.text) + t + '</div>'); break;
+      case 'products_shown': if (p.text) out.push('<div class="m a">' + esc(p.text) + t + '</div>'); break;
+      case 'no_match': out.push('<div class="ev"><span class="pill bad">Dead end</span>' + esc(p.reply || 'No products found') + '</div>'); break;
+      case 'view_click': out.push('<div class="ev">Clicked <b>' + esc(e.product || 'a product') + '</b></div>'); break;
+      case 'add_to_cart': out.push('<div class="ev"><span class="pill cart">Added to cart</span><b>' + esc(e.product || '') + '</b></div>'); break;
+      case 'complaint': out.push('<div class="ev"><span class="pill bad">Complaint</span>' + esc(p.message || '') + '</div>'); break;
+      case 'error': out.push('<div class="ev"><span class="pill bad">Error</span>' + esc(p.kind || '') + '</div>'); break;
+      case 'widget_view': out.push('<div class="ev">Opened on <b>' + esc(p.page || '') + '</b></div>'); break;
+      default: out.push('<div class="ev">' + esc(e.type) + '</div>');
+    }
+  });
+  flushShown();
+  return out.join('');
+}
+
+function closeDrawer() { document.body.classList.remove('open'); }
+
+$('refresh').addEventListener('click', load);
+$('drawer-close').addEventListener('click', closeDrawer);
+$('drawer-bg').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+$('range').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  days = parseInt(b.dataset.d, 10);
+  document.querySelectorAll('#range button').forEach(x => x.classList.toggle('on', x === b));
+  load();
+});
+
+load();
+</script>
+</body>
+</html>
