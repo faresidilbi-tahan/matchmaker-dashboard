@@ -104,6 +104,18 @@
   .time { font-size: 10.5px; color: #8A94A8; margin-top: 4px; }
 
   .loading { color: var(--muted); padding: 40px 0; text-align: center; }
+  .login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .login .card { width: 100%; max-width: 380px; padding: 28px; }
+  .login h1 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  .login p { color: var(--muted); margin-bottom: 18px; font-size: 13.5px; }
+  .login input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; outline: none; margin-bottom: 12px; }
+  .login input:focus { border-color: var(--blue); }
+  .login button { width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .login button:hover { background: var(--blue-deep); }
+  .err { color: var(--bad); font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .cust { font-size: 12.5px; line-height: 1.45; }
+  .cust b { display: block; font-size: 13px; }
+  .cust span { color: var(--muted); display: block; }
 
   @media (max-width: 1000px) { .g-kpi { grid-template-columns: repeat(3, 1fr); } .g-2, .g-3 { grid-template-columns: 1fr; } }
   @media (max-width: 560px) { .g-kpi { grid-template-columns: repeat(2, 1fr); } .top-in { flex-wrap: wrap; } .funnel-row { grid-template-columns: 110px 1fr 70px; } }
@@ -111,7 +123,17 @@
 </head>
 <body>
 
-<div id="app">
+<div id="login" class="login" hidden>
+  <div class="card">
+    <h1>Matchmaker Dashboard</h1>
+    <p>Enter the dashboard password to continue.</p>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" />
+    <button id="pw-go" type="button">Open dashboard</button>
+    <div id="pw-err" class="err"></div>
+  </div>
+</div>
+
+<div id="app" hidden>
   <header class="top">
     <div class="top-in">
       <div class="logo"><img src="https://cdn.shopify.com/s/files/1/0605/6568/4403/files/AT_Fav_Icon_b2332e77-bea2-4dd6-9bd3-f0789f3e5515.png?v=1727167770" alt="" /></div>
@@ -123,6 +145,7 @@
         <button type="button" data-d="90">90 days</button>
       </div>
       <button class="icon-btn" id="refresh" type="button">Refresh</button>
+      <button class="icon-btn" id="logout" type="button">Log out</button>
     </div>
   </header>
 
@@ -141,6 +164,9 @@
 const SUPABASE_URL = 'https://jmlobrbpubgvbsoioanw.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptbG9icmJwdWJndmJzb2lvYW53Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2ODQ3MDMsImV4cCI6MjA5OTI2MDcwM30.oQUNrZA_EvYlx9rN80k45oin1xfKm1HO6iwtAELU1Fc';
 let days = 30;
+const PW_STORE = 'mm_dash_pw';
+const getPw = () => { try { return localStorage.getItem(PW_STORE) || ''; } catch (_) { return ''; } };
+const setPw = v => { try { v ? localStorage.setItem(PW_STORE, v) : localStorage.removeItem(PW_STORE); } catch (_) {} };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -155,7 +181,7 @@ async function rpc(fn, body) {
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const msg = data && data.message ? data.message : 'HTTP ' + res.status;
-    throw new Error(msg);
+    const e = new Error(msg); e.unauthorized = /unauthorized/i.test(msg); throw e;
   }
   return data;
 }
@@ -163,12 +189,24 @@ async function rpc(fn, body) {
 async function load() {
   $('main').innerHTML = '<div class="loading">Loading data...</div>';
   try {
-    const d = await rpc('mm_dashboard', { p_key: null, p_days: days });
+    const d = await rpc('mm_dashboard', { p_key: getPw(), p_days: days });
     render(d);
     $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
+    if (e.unauthorized) { setPw(''); showLogin('Please log in again.'); return; }
     $('main').innerHTML = '<div class="card"><h2>Could not load data</h2><p class="sub">' + esc(e.message) + '</p></div>';
   }
+}
+
+function showLogin(msg) {
+  $('app').hidden = true; $('login').hidden = false; $('pw-err').textContent = msg || '';
+  setTimeout(() => $('pw').focus(), 50);
+}
+async function tryLogin() {
+  const v = $('pw').value.trim(); if (!v) return;
+  $('pw-err').textContent = '';
+  try { await rpc('mm_dashboard', { p_key: v, p_days: 1 }); setPw(v); $('login').hidden = true; $('app').hidden = false; load(); }
+  catch (e) { $('pw-err').textContent = e.unauthorized ? 'Wrong password.' : 'Could not connect: ' + e.message; }
 }
 
 function listHtml(items, textKey) {
@@ -202,10 +240,11 @@ function render(d) {
     '<tr class="click" data-s="' + esc(s.session_id) + '">' +
       '<td>' + esc(s.started_label) + '</td>' +
       '<td>' + esc(s.first_msg || '(no message)') + '</td>' +
+      '<td>' + (s.cust_email || s.cust_phone ? '<div class="cust"><b>' + esc(s.cust_name || 'Customer') + '</b>' + (s.cust_email ? '<span>' + esc(s.cust_email) + '</span>' : '') + (s.cust_phone ? '<span>' + esc(s.cust_phone) + '</span>' : '') + '</div>' : '<span style="color:var(--muted)">Guest</span>') + '</td>' +
       '<td>' + esc(s.msgs) + '</td>' +
       '<td>' + (s.carted ? '<span class="pill cart">Added to cart</span>' : s.clicked ? '<span class="pill ok">Clicked</span>' : s.saw ? '<span class="pill ok">Saw products</span>' : '<span class="pill">Chatted</span>') +
         (s.dead ? '<span class="pill bad">Dead end</span>' : '') + '</td>' +
-    '</tr>').join('') : '<tr><td colspan="4" class="empty">No conversations in this period.</td></tr>';
+    '</tr>').join('') : '<tr><td colspan="5" class="empty">No conversations in this period.</td></tr>';
 
   const dead = d.dead_ends || [];
   const deadRows = dead.length ? dead.map(x =>
@@ -214,7 +253,7 @@ function render(d) {
 
   $('main').innerHTML =
     '<div class="grid g-kpi">' +
-      kpi('Chats', chats, (o.messages || 0) + ' messages') +
+      kpi('Chats', chats, (o.messages || 0) + ' messages, ' + (o.identified || 0) + ' signed in') +
       kpi('Reached products', pct(o.saw_products, chats) + '%', (o.saw_products || 0) + ' chats') +
       kpi('Clicked a product', pct(o.clicked, chats) + '%', (o.clicked || 0) + ' chats') +
       kpi('Added to cart', pct(o.carted, chats) + '%', (o.carted || 0) + ' chats') +
@@ -246,7 +285,7 @@ function render(d) {
       '<div class="table-wrap"><table><thead><tr><th>When</th><th>Customer asked</th></tr></thead><tbody>' + deadRows + '</tbody></table></div></div>' +
 
     '<div class="card"><h2>Conversations</h2><p class="sub">Latest 100. Click a row to read the full chat.</p>' +
-      '<div class="table-wrap"><table><thead><tr><th>Started</th><th>First message</th><th>Messages</th><th>Outcome</th></tr></thead><tbody>' + sessRows + '</tbody></table></div></div>';
+      '<div class="table-wrap"><table><thead><tr><th>Started</th><th>First message</th><th>Customer</th><th>Messages</th><th>Outcome</th></tr></thead><tbody>' + sessRows + '</tbody></table></div></div>';
 
   document.querySelectorAll('tr.click').forEach(tr => tr.addEventListener('click', () => openSession(tr.dataset.s)));
 }
@@ -260,7 +299,7 @@ async function openSession(id) {
   $('drawer-title').textContent = 'Conversation';
   $('convo').innerHTML = '<div class="loading">Loading...</div>';
   try {
-    const evs = await rpc('mm_dashboard_session', { p_key: null, p_session: id });
+    const evs = await rpc('mm_dashboard_session', { p_key: getPw(), p_session: id });
     $('convo').innerHTML = renderConvo(evs || []);
   } catch (e) {
     $('convo').innerHTML = '<div class="empty">Could not load: ' + esc(e.message) + '</div>';
@@ -291,6 +330,7 @@ function renderConvo(evs) {
       case 'complaint': out.push('<div class="ev"><span class="pill bad">Complaint</span>' + esc(p.message || '') + '</div>'); break;
       case 'error': out.push('<div class="ev"><span class="pill bad">Error</span>' + esc(p.kind || '') + '</div>'); break;
       case 'widget_view': out.push('<div class="ev">Opened on <b>' + esc(p.page || '') + '</b></div>'); break;
+      case 'customer_identified': out.push('<div class="ev">Signed in: <b>' + esc(p.name || '') + '</b> ' + esc([p.email, p.phone].filter(Boolean).join(' | ')) + '</div>'); break;
       default: out.push('<div class="ev">' + esc(e.type) + '</div>');
     }
   });
@@ -311,7 +351,10 @@ $('range').addEventListener('click', e => {
   load();
 });
 
-load();
+$('pw-go').addEventListener('click', tryLogin);
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+$('logout').addEventListener('click', () => { setPw(''); showLogin(); });
+if (getPw()) { $('app').hidden = false; load(); } else { showLogin(); }
 </script>
 </body>
 </html>
