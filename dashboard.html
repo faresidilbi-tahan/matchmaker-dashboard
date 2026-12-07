@@ -153,7 +153,7 @@
   .card-title span { font-size: 12px; color: var(--faint); }
 
   /* KPIs */
-  .conv { display: grid; grid-template-columns: 240px 1fr; gap: 28px; align-items: center; }
+  .conv { display: grid; grid-template-columns: 150px 1fr; gap: 24px; align-items: center; }
   .conv-big { font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: var(--purple); font-variant-numeric: tabular-nums; }
   .conv-cap { margin-top: 8px; font-size: 13px; color: var(--muted); line-height: 1.5; }
   .conv-rows { display: flex; flex-direction: column; gap: 14px; }
@@ -162,7 +162,7 @@
   .conv-row .trk { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; }
   .conv-row .trk i { display: block; height: 100%; border-radius: 999px; background: var(--bar2); }
   .conv-row.hit .trk i { background: var(--purple); }
-  @media (max-width: 760px) { .conv { grid-template-columns: 1fr; gap: 18px; } }
+  @media (max-width: 1100px) { .conv { grid-template-columns: 1fr; gap: 18px; } }
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
   .kpi { padding: 18px 20px; border-left: 1px solid var(--line); }
   .kpi:first-child { border-left: none; }
@@ -491,6 +491,19 @@ function outcome(s) {
   return '<span class="pill">Chatted</span>';
 }
 
+function convCard(title, hit, total, hitLbl, missLbl, cap, range) {
+  const r = pct(hit, total);
+  const row = (l, v, w, cls) => '<div class="conv-row' + (cls ? ' ' + cls : '') + '"><div class="cv-top"><span>' + l + '</span><b>' + v + '</b></div><div class="trk"><i style="width:' + w + '%"></i></div></div>';
+  return '<div class="card"><div class="card-title"><h2>' + title + '</h2><span>' + range + '</span></div>' +
+    '<div class="conv">' +
+      '<div><div class="conv-big">' + r + '%</div><div class="conv-cap">' + hit + ' of ' + total + ' ' + cap + '</div></div>' +
+      '<div class="conv-rows">' +
+        row('Used the chat', total, total ? 100 : 0) +
+        row(hitLbl, hit, r, 'hit') +
+        row(missLbl, Math.max(0, total - hit), total ? 100 - r : 0) +
+      '</div>' +
+    '</div></div>';
+}
 function render(d) {
   const o = d.overview || {};
   const chats = o.chats || 0;
@@ -544,15 +557,9 @@ function render(d) {
         kpi('Added to cart', cartRate + '%', (cartRate > 0 ? '↗ ' : '') + (o.carted || 0) + ' chats <em>of ' + chats + '</em>', cartRate > 0 ? 'up' : '') +
       '</div>' +
 
-      '<div class="card" id="sec-conversion"><div class="card-title"><h2>Chat to cart conversion</h2><span>' + rangeLbl + '</span></div>' +
-        '<div class="conv">' +
-          '<div><div class="conv-big">' + cartRate + '%</div><div class="conv-cap">' + (o.carted || 0) + ' of ' + chats + ' people who used the chat added a product to cart</div></div>' +
-          '<div class="conv-rows">' +
-            '<div class="conv-row"><div class="cv-top"><span>Used the chat</span><b>' + chats + '</b></div><div class="trk"><i style="width:' + (chats ? 100 : 0) + '%"></i></div></div>' +
-            '<div class="conv-row hit"><div class="cv-top"><span>Added to cart</span><b>' + (o.carted || 0) + '</b></div><div class="trk"><i style="width:' + cartRate + '%"></i></div></div>' +
-            '<div class="conv-row"><div class="cv-top"><span>Did not add to cart</span><b>' + Math.max(0, chats - (o.carted || 0)) + '</b></div><div class="trk"><i style="width:' + (chats ? 100 - cartRate : 0) + '%"></i></div></div>' +
-          '</div>' +
-        '</div>' +
+      '<div class="grid2" id="sec-conversion">' +
+        convCard('Chat to cart conversion', o.carted || 0, chats, 'Added to cart', 'Did not add to cart', 'people who used the chat added a product to cart', rangeLbl) +
+        convCard('Chat to products', o.saw_products || 0, chats, 'Saw products', 'No products shown', 'people who used the chat were shown products', rangeLbl) +
       '</div>' +
 
       '<div class="card">' +
