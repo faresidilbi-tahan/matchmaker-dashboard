@@ -153,6 +153,16 @@
   .card-title span { font-size: 12px; color: var(--faint); }
 
   /* KPIs */
+  .conv { display: grid; grid-template-columns: 240px 1fr; gap: 28px; align-items: center; }
+  .conv-big { font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: var(--purple); font-variant-numeric: tabular-nums; }
+  .conv-cap { margin-top: 8px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .conv-rows { display: flex; flex-direction: column; gap: 14px; }
+  .conv-row .cv-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .conv-row .cv-top b { font-variant-numeric: tabular-nums; }
+  .conv-row .trk { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .conv-row .trk i { display: block; height: 100%; border-radius: 999px; background: var(--bar2); }
+  .conv-row.hit .trk i { background: var(--purple); }
+  @media (max-width: 760px) { .conv { grid-template-columns: 1fr; gap: 18px; } }
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
   .kpi { padding: 18px 20px; border-left: 1px solid var(--line); }
   .kpi:first-child { border-left: none; }
@@ -532,6 +542,17 @@ function render(d) {
         kpi('Reached products', pct(o.saw_products, chats) + '%', (o.saw_products || 0) + ' chats <em>of ' + chats + '</em>') +
         kpi('Clicked a product', pct(o.clicked, chats) + '%', (o.clicked || 0) + ' chats <em>of ' + chats + '</em>') +
         kpi('Added to cart', cartRate + '%', (cartRate > 0 ? '↗ ' : '') + (o.carted || 0) + ' chats <em>of ' + chats + '</em>', cartRate > 0 ? 'up' : '') +
+      '</div>' +
+
+      '<div class="card" id="sec-conversion"><div class="card-title"><h2>Chat to cart conversion</h2><span>' + rangeLbl + '</span></div>' +
+        '<div class="conv">' +
+          '<div><div class="conv-big">' + cartRate + '%</div><div class="conv-cap">' + (o.carted || 0) + ' of ' + chats + ' people who used the chat added a product to cart</div></div>' +
+          '<div class="conv-rows">' +
+            '<div class="conv-row"><div class="cv-top"><span>Used the chat</span><b>' + chats + '</b></div><div class="trk"><i style="width:' + (chats ? 100 : 0) + '%"></i></div></div>' +
+            '<div class="conv-row hit"><div class="cv-top"><span>Added to cart</span><b>' + (o.carted || 0) + '</b></div><div class="trk"><i style="width:' + cartRate + '%"></i></div></div>' +
+            '<div class="conv-row"><div class="cv-top"><span>Did not add to cart</span><b>' + Math.max(0, chats - (o.carted || 0)) + '</b></div><div class="trk"><i style="width:' + (chats ? 100 - cartRate : 0) + '%"></i></div></div>' +
+          '</div>' +
+        '</div>' +
       '</div>' +
 
       '<div class="card">' +
